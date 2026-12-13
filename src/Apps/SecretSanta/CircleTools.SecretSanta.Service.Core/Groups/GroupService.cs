@@ -800,7 +800,7 @@ public sealed class GroupService(
     public async Task<RevealEntry?> GetRevealEntryAsync(string revealToken, CancellationToken cancellationToken = default)
     {
         var (target, details) = await ByRevealTokenAsync(revealToken, cancellationToken).ConfigureAwait(false);
-        if (target is null || details is null || details.Assignments.Any(a => a.MemberId == target.GiverMemberId))
+        if (target is null || details is null || HasParticipant(details, target.GiverMemberId))
         {
             return null;
         }
@@ -823,7 +823,7 @@ public sealed class GroupService(
         ArgumentNullException.ThrowIfNull(entry);
 
         var (target, details) = await ByRevealTokenAsync(revealToken, cancellationToken).ConfigureAwait(false);
-        if (target is null || details is null || details.Assignments.Any(a => a.MemberId == target.GiverMemberId))
+        if (target is null || details is null || HasParticipant(details, target.GiverMemberId))
         {
             return WriteStatus.NotFound;
         }
@@ -846,6 +846,12 @@ public sealed class GroupService(
     }
 
     // ---------------------------------------------------------------- helpers
+
+    // Whether someone takes part as the member, so their entry is theirs and the reveal link no longer edits it
+    // (ADR-0086). An invitation not yet accepted grants nothing: until then the link keeps the entry, or the member
+    // could edit it nowhere while the organizer sees it read-only.
+    private static bool HasParticipant(OnlineGroupDetails details, Guid memberId) =>
+        details.Assignments.Any(a => a.MemberId == memberId && a.State == RoleAssignmentState.Active);
 
     private IReadOnlyCollection<string> SecretHashes(Caller caller) =>
         [.. new[] { caller.OrganizerToken, caller.DeviceKey }
