@@ -22,11 +22,23 @@ greyed out with a lock.
 - **Workaround given to the organizer (owner-verified 2026-12-13):** the invited person accepts the invitation and
   edits in the app, or the organizer withdraws it (*Members → … → Free this spot*); what was written stays and the
   draw is untouched.
-- **SC-2 · NuGet advisory blocks restore (open).** `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.14 has
-  a moderate advisory ([GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc)); with
-  warnings as errors, NU1902 fails restore of `Main.Service.Repository` and so the AppHost and the E2E suites.
-  Bump the package in `Directory.Packages.props` to a patched version. SC-1 was tested locally with
-  `WarningsNotAsErrors=NU1902`.
+- **SC-2 · NuGet advisory blocked restore (fixed 2026-12-14).** `Microsoft.AspNetCore.Identity.EntityFrameworkCore`
+  10.0.14 has a moderate denial-of-service advisory
+  ([GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc), CVE-2026-136581, patched in 10.0.16);
+  with warnings as errors, NU1902 failed restore of `Main.Service.Repository`, and so CI, the AppHost and the E2E
+  suites. The 10.0.14 servicing band in `Directory.Packages.props` moved to **10.0.16** (EF Core must match
+  Identity, CS1705) — **except the Blazor client packages** (`Components.Web`, `Components.WebAssembly`,
+  `Components.WebAssembly.DevServer`, `Components.Authorization`, `JSInterop`), held on 10.0.14: with them on
+  10.0.16, five Secret-Santa E2E tests failed every run (changes from another device — a co-organizer's member,
+  a participant's entry, an invitation's badge — never arrived), while the same tests pass with only these five
+  back on 10.0.14 (bisected 2026-12-14). The advisory does not cover them. The advisory also covers the ASP.NET
+  Core runtime: the API image's digest-pinned `aspnet:10.0` base must move to a 10.0.16 build too (Dependabot's
+  base-image PR). SC-1 was first tested locally with `WarningsNotAsErrors=NU1902`; after the bump, restore and
+  every test pass without it.
+- **SC-3 · Blazor client 10.0.16 breaks cross-device sync in the E2E suite (open).** Find out what changed (the
+  client stops pulling on start or reload; no API request was seen), fix or report it, then move the five
+  client packages to the current band. Until then, Dependabot bumps of these five must not be merged on a green
+  unit run alone — the E2E suite is what catches it.
 
 ## Store search — "Wichtel" and the App Store ranking (2026-11-17)
 
