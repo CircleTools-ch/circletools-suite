@@ -56,6 +56,34 @@ public sealed class AccountGroupTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_reveal_link_keeps_its_wishlist_while_an_invitation_is_unanswered()
+    {
+        var organizer = await SignedInPersonAsync("Ada");
+        var benEmail = UniqueEmail();
+        var benAccount = await _browser.NewPersonAsync();
+        await AccountSignIn.RegisterVerifyAndSignInAsync(benAccount, benEmail, Password, "Ben");
+
+        var groupId = await CreateGroupAsync(organizer, "E2E Unanswered invitation", Online);
+        await AddMembersAsync(organizer, groupId, "Ben", "Cleo");
+        var eventPath = await AddEventAndDrawAsync(organizer, groupId);
+        await GotoAsync(organizer, $"{eventPath}/share");
+        var link = await SharingLinks.CopyRevealLinkAsync(organizer, "Ben");
+
+        // The links are out; the organizer then also invites Ben, who does not answer (support case, 2026-12-13).
+        await InviteAsync(organizer, groupId, "Ben", benEmail);
+
+        var ben = await _browser.NewPersonAsync();
+        await ben.GotoAsync(link, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        var wishlist = ben.Locator("#reveal-own-wishlist");
+        await wishlist.WaitForAsync(Shown);
+        await wishlist.FillAsync("Board game");
+        await ben.Locator("#reveal-own-gift-note").FocusAsync();
+        await ben.GetByText("Saved").First.WaitForAsync(Shown);
+
+        _browser.AssertCleanConsole();
+    }
+
+    [Fact]
     public async Task A_group_organized_without_an_account_is_kept_in_the_account_and_handed_back()
     {
         var page = await _browser.NewPersonAsync();

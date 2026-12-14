@@ -3,6 +3,43 @@
 Idea stubs and work items, newest-first. Promote items into
 [brainstorming](../brainstorming/index.md) → [use cases](../use-cases/index.md) as they mature.
 
+## Support case — wishlist locked after an unanswered invitation (2026-12-13)
+
+An organizer reported (by e-mail, in French) that after the draw several participants could neither fill in nor
+change their wishlist, although they had opened their personal reveal link several times; she saw their wishlists
+greyed out with a lock.
+
+- **SC-1 · An unanswered invitation took the reveal-link editor away (bug, fixed in the working tree).** The
+  server offered the reveal-link entry ([ADR-0084](../adr/0084-own-entry-from-the-reveal-link.md)) only to a
+  member with **no** role assignment at all, so an email invitation still waiting for an answer (`Invited`, which
+  grants nothing) already counted as a participant. If the member had started their wishlist on the link, the
+  organizer saw it read-only (the member keeps it) while the link no longer showed the editor: nobody could edit
+  it. Only an **active** participant now takes the entry over (`GroupService.HasParticipant`;
+  [ADR-0086](../adr/0086-one-way-to-be-in-a-group.md) clarified). Reproduced and covered by
+  `OnlineGroupEndpointTests.APendingInvitation_DoesNotTakeTheRevealLinkEditorAway` (API) and
+  `AccountGroupTests.A_reveal_link_keeps_its_wishlist_while_an_invitation_is_unanswered` (browser; fails
+  without the fix). Not yet released.
+- **Workaround given to the organizer (owner-verified 2026-12-13):** the invited person accepts the invitation and
+  edits in the app, or the organizer withdraws it (*Members → … → Free this spot*); what was written stays and the
+  draw is untouched.
+- **SC-2 · NuGet advisory blocked restore (fixed 2026-12-14).** `Microsoft.AspNetCore.Identity.EntityFrameworkCore`
+  10.0.14 has a moderate denial-of-service advisory
+  ([GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc), CVE-2026-136581, patched in 10.0.16);
+  with warnings as errors, NU1902 failed restore of `Main.Service.Repository`, and so CI, the AppHost and the E2E
+  suites. The 10.0.14 servicing band in `Directory.Packages.props` moved to **10.0.16** (EF Core must match
+  Identity, CS1705) — **except the Blazor client packages** (`Components.Web`, `Components.WebAssembly`,
+  `Components.WebAssembly.DevServer`, `Components.Authorization`, `JSInterop`), held on 10.0.14: with them on
+  10.0.16, five Secret-Santa E2E tests failed every run (changes from another device — a co-organizer's member,
+  a participant's entry, an invitation's badge — never arrived), while the same tests pass with only these five
+  back on 10.0.14 (bisected 2026-12-14). The advisory does not cover them. The advisory also covers the ASP.NET
+  Core runtime: the API image's digest-pinned `aspnet:10.0` base must move to a 10.0.16 build too (Dependabot's
+  base-image PR). SC-1 was first tested locally with `WarningsNotAsErrors=NU1902`; after the bump, restore and
+  every test pass without it.
+- **SC-3 · Blazor client 10.0.16 breaks cross-device sync in the E2E suite (open).** Find out what changed (the
+  client stops pulling on start or reload; no API request was seen), fix or report it, then move the five
+  client packages to the current band. Until then, Dependabot bumps of these five must not be merged on a green
+  unit run alone — the E2E suite is what catches it.
+
 ## Store search — "Wichtel" and the App Store ranking (2026-11-17)
 
 The owner found the app on Google Play for "Wichteln" but not for "Wichtel". Claude checked both stores for the

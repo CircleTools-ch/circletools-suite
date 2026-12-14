@@ -135,7 +135,9 @@ budget and event details. They write only **their own entry**.
 
 The table `member_entries (group, member)` holds a gift note and per-event wishlists. Two kinds of writer:
 - the member's participant;
-- for a member without a participant, the holder of their reveal link (ADR-0084).
+- for a member without a participant, the holder of their reveal link (ADR-0084). An invitation not yet
+  accepted is not a participant: it grants nothing, so the reveal link keeps the entry until it is accepted
+  (clarified 2026-12-13, after a support case where it had locked the wishlist for everyone).
 
 The server merges an entry into the document on every entry write and on every organizer push. While an entry
 exists, the organizer sees those fields read-only. When the participant leaves or is released, the row goes and

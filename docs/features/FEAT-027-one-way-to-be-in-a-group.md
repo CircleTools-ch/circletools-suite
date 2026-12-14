@@ -114,7 +114,7 @@ All routes are under `/api/v1/secretsanta`.
 | `GET /me/groups` | bearer | Every group the account has a role in, with its role and permissions, and pending invitations |
 | `POST /me/invitations/{groupId}/accept` / `decline` | bearer | Answer an email invitation |
 | `GET /reveal/{token}` | reveal-link holder | Derived reveal page |
-| `GET`/`PUT /reveal/{token}/entry` | reveal-link holder | Own entry, only for a member without a participant |
+| `GET`/`PUT /reveal/{token}/entry` | reveal-link holder | Own entry, only for a member without an active participant (an unanswered invitation does not count) |
 
 - **Removed:**
   - all `/api/v1/member-links/*`, `/api/v1/groups/*` linking routes, `/my-assignments`, `/my-wishlists`,

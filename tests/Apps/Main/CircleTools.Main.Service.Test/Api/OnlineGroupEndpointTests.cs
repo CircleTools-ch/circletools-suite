@@ -321,6 +321,42 @@ public sealed class OnlineGroupEndpointTests(MailApiFactory factory)
     }
 
     [Fact]
+    public async Task APendingInvitation_DoesNotTakeTheRevealLinkEditorAway()
+    {
+        var owner = await CircleTestAccounts.SignUpAsync(factory, "Owner");
+        var (document, _, members) = DrawnGroup();
+        await CreateAsync(owner.Client, document, joinEnabled: false);
+        var tokens = await ReadAsync<List<RevealTokenView>>(await owner.Client.GetAsync($"{Base}/groups/{document.Id}/reveal-tokens"));
+        var dan = tokens.Single(t => t.GiverMemberId == members["Dan"]);
+        using var anonymous = factory.CreateClient();
+
+        // Dan starts his wishlist on his reveal link: the organizer now sees it read-only (he keeps it himself).
+        (await SendAsync(anonymous, HttpMethod.Put, $"/reveal/{dan.Token}/entry", new RevealEntry(null, ["Book"]))).EnsureSuccessStatusCode();
+
+        // The organizer also invites Dan's account; the invitation is not accepted (yet).
+        var danAccount = await CircleTestAccounts.SignUpAsync(factory, "Dan");
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(
+            owner.Client, HttpMethod.Post, $"/groups/{document.Id}/participants",
+            new AddParticipantRequest(members["Dan"], ParticipantRoute.Invitation, danAccount.Email))).StatusCode);
+        Assert.True(Assert.Single((await ReadAsync<MyGroups>(await danAccount.Client.GetAsync($"{Base}/me/groups"))).Groups, g => g.GroupId == document.Id).Invited);
+
+        var read = await ReadAsync<OrganizerGroupView>(await owner.Client.GetAsync($"{Base}/groups/{document.Id}"));
+        Assert.Contains(members["Dan"], read.SelfMaintained);
+
+        // An invitation grants nothing until accepted, so Dan must still be able to edit through his link.
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync($"{Base}/reveal/{dan.Token}/entry")).StatusCode);
+        (await SendAsync(anonymous, HttpMethod.Put, $"/reveal/{dan.Token}/entry", new RevealEntry(null, ["Book", "Tea"]))).EnsureSuccessStatusCode();
+
+        // Once Dan accepts, he keeps his entry as a participant, with what he wrote on the link, and the link stops editing it.
+        (await danAccount.Client.PostAsync($"{Base}/me/invitations/{document.Id}/accept", null)).EnsureSuccessStatusCode();
+        var view = await ReadAsync<ParticipantView>(await danAccount.Client.GetAsync($"{Base}/groups/{document.Id}/me"));
+        Assert.Equal(["Book", "Tea"], Assert.Single(view.Events).Wishlist);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"{Base}/reveal/{dan.Token}/entry")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(
+            anonymous, HttpMethod.Put, $"/reveal/{dan.Token}/entry", new RevealEntry(null, ["Overwritten"]))).StatusCode);
+    }
+
+    [Fact]
     public async Task ConcurrentEntryWritesAndPushes_LoseNothing()
     {
         var owner = await CircleTestAccounts.SignUpAsync(factory, "Owner");
