@@ -11,7 +11,7 @@
 
 # The WASM output is the same on every architecture, so the SDK stage runs once, natively, on the build
 # machine ($BUILDPLATFORM); only the Caddy runtime stage differs per architecture.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 
 # Version stamped into the assemblies. The deploy workflow computes it from git (nbgv, ADR-0047) and
